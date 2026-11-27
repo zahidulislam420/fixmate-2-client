@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Laptop, ShieldCheck, Smartphone, Tv, Wind, WashingMachine, Zap } from "lucide-react";
+import { ServiceCard, type Service } from "@/components/service-card";
 
 const categories = [
   { name: "Smartphone", icon: Smartphone },
@@ -11,7 +12,18 @@ const categories = [
   { name: "Electrical", icon: Zap },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let featuredServices: Service[] = [];
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/services?page=1&limit=6&sort=newest`, { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      featuredServices = data.services || [];
+    }
+  } catch {
+    featuredServices = [];
+  }
+
   return (
     <>
       <section className="overflow-hidden bg-[linear-gradient(135deg,#ecfdf5_0%,#ffffff_60%,#eff6ff_100%)]">
@@ -56,6 +68,28 @@ export default function HomePage() {
           {[["2,500+", "Jobs completed"], ["150+", "Verified technicians"], ["7", "Repair categories"], ["4.9/5", "Customer rating"]].map(([value, label]) => (
             <div key={label}><p className="text-2xl font-extrabold text-slate-950">{value}</p><p className="mt-1 text-sm text-slate-500">{label}</p></div>
           ))}
+        </div>
+      </section>
+
+      <section className="bg-white py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[.2em] text-emerald-700">Featured repairs</p>
+              <h2 className="mt-2 section-heading">Latest approved services</h2>
+            </div>
+            <Link href="/services" className="button-secondary hidden sm:inline-flex">View all services</Link>
+          </div>
+          {featuredServices.length ? (
+            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {featuredServices.map((service) => <ServiceCard key={service._id} service={service} />)}
+            </div>
+          ) : (
+            <div className="mt-8 rounded-2xl border border-dashed border-slate-300 px-6 py-12 text-center">
+              <p className="font-bold text-slate-800">Services are being prepared</p>
+              <p className="mt-2 text-sm text-slate-500">Check back shortly or browse all categories.</p>
+            </div>
+          )}
         </div>
       </section>
 
