@@ -6,6 +6,10 @@ const mongoUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/fixmate";
 const mongoClient = new MongoClient(mongoUri);
 const database = mongoClient.db();
 
+export async function closeAuthDatabase() {
+  await mongoClient.close();
+}
+
 export const auth = betterAuth({
   database: mongodbAdapter(database),
   secret: process.env.BETTER_AUTH_SECRET,

@@ -49,6 +49,24 @@ npm run dev
 
 Configure `MONGODB_URI`, the same `JWT_SECRET` used by the client, `CLIENT_URL`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`. `npm run seed` inserts sample approved services.
 
+### Optional demo data
+
+Demo seeding is opt-in and refuses to run in production. Use a disposable/local development database only. In the client `.env.local`, set `FIXMATE_SEED_DEMO_DATA=true` and provide private passwords (at least 8 characters) for the four `DEMO_*_PASSWORD` variables. Do not commit `.env.local` or share these passwords.
+
+Run the account seeder from the client repository first; it creates two technicians, a customer, and an admin:
+
+```powershell
+npm run seed:accounts
+```
+
+Then set `FIXMATE_SEED_DEMO_DATA=true` in the server `.env` and run the server seeder:
+
+```powershell
+npm run seed
+```
+
+The server seeder upserts 12 approved services and four linked bookings across requested, accepted, in-progress, and completed states. Re-running it updates its tagged demo records (and migrates the previous sample services) without deleting services or bookings created by users. Reset the opt-in flags to `false` after seeding.
+
 To receive local Stripe events, forward them to the API server:
 
 ```powershell
@@ -75,7 +93,7 @@ Admin registration is intentionally unavailable through the public sign-up form.
 - Live site: Not deployed yet
 - Client repository: https://github.com/zahidulislam420/fixmate-2-client
 - Server repository: Not published; the server currently has no Git remote configured
-- Admin / technician / customer demo credentials: Not provisioned
+- Admin / technician / customer demo credentials: Create locally with the optional demo seed instructions; passwords are not stored in this repository.
 
 ## Validation
 
