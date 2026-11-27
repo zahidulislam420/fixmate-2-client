@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { authorizedApiFetch } from "@/lib/api";
 
@@ -33,6 +34,7 @@ export default function TechnicianRequestsPage() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [completionRequest, setCompletionRequest] = useState<JobRequest | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +46,7 @@ export default function TechnicianRequestsPage() {
   }, []);
 
   async function updateStatus(request: JobRequest, status: string) {
+    if (status === "rejected" && !window.confirm(`Decline the repair request from ${request.customerName}?`)) return;
     const finalAmount = status === "completed" ? Number(amounts[request._id]) : undefined;
     if (status === "completed" && (!finalAmount || finalAmount <= 0)) {
       toast.error("Enter a final amount greater than zero");
@@ -61,6 +64,7 @@ export default function TechnicianRequestsPage() {
         ...(finalAmount ? { finalAmount } : {}),
       } : item));
       toast.success(`Request ${status.replace("-", " ")}`);
+      if (status === "completed") setCompletionRequest(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update request");
     } finally {
@@ -75,7 +79,10 @@ export default function TechnicianRequestsPage() {
       {loading ? (
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">Loading requests...</div>
       ) : requests.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">No repair requests yet</div>
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="text-sm text-slate-500">No repair requests yet</p><p className="mt-1 text-sm text-slate-500">Approved service listings will receive customer requests here.</p>
+          <Link href="/dashboard/technician/add-service" className="button-secondary mt-4">Add a service</Link>
+        </div>
       ) : (
         <div className="mt-6 space-y-4">
           {requests.map((request) => (
@@ -92,14 +99,7 @@ export default function TechnicianRequestsPage() {
                 <p className="sm:col-span-2"><span className="font-bold text-slate-800">Address:</span> {request.address}</p>
               </div>
               <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{request.problemDescription}</p>
-              {request.status === "in-progress" && (
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  <label className="text-sm font-bold text-slate-800">Final amount ($)
-                    <input type="number" min="0.01" step="0.01" value={amounts[request._id] ?? String(request.finalAmount || request.basePrice)} onChange={(event) => setAmounts((current) => ({ ...current, [request._id]: event.target.value }))} className="mt-1 block h-10 w-40 rounded-lg border border-slate-200 px-3 font-normal" />
-                  </label>
-                  <button type="button" disabled={busyId === request._id} onClick={() => void updateStatus(request, "completed")} className="button-primary h-10 px-4">{busyId === request._id ? "Updating..." : "Mark completed"}</button>
-                </div>
-              )}
+              {request.status === "in-progress" && <button type="button" disabled={busyId === request._id} onClick={() => { setAmounts((current) => ({ ...current, [request._id]: current[request._id] ?? String(request.finalAmount || request.basePrice) })); setCompletionRequest(request); }} className="button-primary mt-4 h-10 px-4">Mark completed</button>}
               {request.status === "requested" && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" disabled={busyId === request._id} onClick={() => void updateStatus(request, "accepted")} className="button-primary h-10 px-4">Accept request</button>
@@ -110,6 +110,21 @@ export default function TechnicianRequestsPage() {
               {request.status === "completed" && <p className="mt-4 text-sm font-bold text-emerald-800">Completed for ${request.finalAmount} · Payment: {request.paymentStatus}</p>}
             </article>
           ))}
+        </div>
+      )}
+      {completionRequest && (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="complete-job-title">
+          <form onSubmit={(event) => { event.preventDefault(); void updateStatus(completionRequest, "completed"); }} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 id="complete-job-title" className="text-xl font-extrabold">Complete repair</h2>
+            <p className="mt-1 text-sm text-slate-500">{completionRequest.serviceTitle} for {completionRequest.customerName}</p>
+            <label htmlFor="finalAmount" className="mt-5 block text-sm font-bold text-slate-800">Final amount ($)
+              <input id="finalAmount" type="number" min="0.01" step="0.01" required value={amounts[completionRequest._id] ?? ""} onChange={(event) => setAmounts((current) => ({ ...current, [completionRequest._id]: event.target.value }))} className="mt-1 block h-11 w-full rounded-lg border border-slate-200 px-3 font-normal" />
+            </label>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" disabled={busyId === completionRequest._id} onClick={() => setCompletionRequest(null)} className="button-secondary h-10 px-4">Cancel</button>
+              <button type="submit" disabled={busyId === completionRequest._id} className="button-primary h-10 px-4">{busyId === completionRequest._id ? "Saving..." : "Confirm completion"}</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

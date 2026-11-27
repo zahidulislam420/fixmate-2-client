@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { TechnicianServiceEditor, type TechnicianService } from "@/components/technician-service-editor";
 import { authorizedApiFetch } from "@/lib/api";
@@ -75,7 +76,9 @@ export default function MyServicesPage() {
       {loading ? (
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">Loading services...</div>
       ) : services.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">No services created yet</div>
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="text-sm text-slate-500">No services created yet</p><Link href="/dashboard/technician/add-service" className="button-primary mt-4">Add your first service</Link>
+        </div>
       ) : (
         <div className="mt-6 grid gap-4 xl:grid-cols-2">
           {services.map((service) => (

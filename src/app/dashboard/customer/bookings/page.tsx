@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authorizedApiFetch } from "@/lib/api";
@@ -71,6 +72,7 @@ export default function CustomerBookings() {
   }, []);
 
   async function cancelBooking(id: string) {
+    if (!window.confirm("Cancel this repair request? This cannot be undone.")) return;
     try {
       await authorizedApiFetch(`/api/bookings/${id}/cancel`, { method: "PATCH" });
       toast.success("Repair request cancelled");
@@ -102,7 +104,10 @@ export default function CustomerBookings() {
       {loading ? (
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">Loading bookings...</div>
       ) : bookings.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">No repair requests yet</div>
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="font-bold text-slate-800">No repair requests yet</p><p className="mt-1 text-sm text-slate-500">Browse services to find a repair specialist.</p>
+          <Link href="/services" className="button-primary mt-4">Browse services</Link>
+        </div>
       ) : (
         <div className="mt-6 space-y-4">
           {bookings.map((booking) => (

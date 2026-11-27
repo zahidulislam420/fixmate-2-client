@@ -1,4 +1,5 @@
 import { ServiceCard, type Service } from "@/components/service-card";
+import Link from "next/link";
 
 const categories = ["Smartphone", "Laptop & PC", "AC", "Refrigerator", "TV", "Washing Machine", "Electrical"];
 
@@ -60,6 +61,7 @@ export default async function ServicesPage({
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 px-6 py-16 text-center">
           <p className="text-lg font-extrabold text-slate-800">No services match your search</p>
           <p className="mt-2 text-sm text-slate-500">Try another category or clear the filters.</p>
+          <Link href="/services" className="button-secondary mt-4">Clear filters</Link>
         </div>
       )}
 

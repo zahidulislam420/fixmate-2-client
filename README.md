@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FixMate
 
-## Getting Started
+FixMate is an on-demand device and home-appliance repair booking platform. Customers request repairs from approved technicians, track job progress, and pay online only after work is completed.
 
-First, run the development server:
+## Features
 
-```bash
+- Customer and technician registration with BetterAuth
+- Role-protected customer, technician, and admin dashboards
+- Service discovery with server-side search, filtering, sorting, and pagination
+- Repair requests and an owner-enforced technician job-status pipeline
+- Technician service management and admin role/service moderation
+- ImgBB-hosted profile and service images
+- Stripe Checkout for completed jobs, verified by signed webhooks and protected session checks
+- Payment history, dashboard metrics, status charts, and responsive navigation
+
+## Technology
+
+- Client: Next.js App Router, React, TypeScript, Tailwind CSS
+- API: Express, TypeScript, MongoDB/Mongoose
+- Authentication: BetterAuth and short-lived JWTs for protected API requests
+- Payments: Stripe Checkout (test mode)
+- Image hosting: ImgBB
+
+## Local setup
+
+Requirements: Node.js, MongoDB, and (for payments) a Stripe test account and Stripe CLI.
+
+### Client
+
+From the client repository:
+
+```powershell
+Copy-Item .env.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `NEXT_PUBLIC_APP_URL`. `JWT_SECRET` must match the value configured in the API server. Set the private `IMGBB_API_KEY` in `.env.local` to enable image uploads; it is read only by the authenticated Next.js upload endpoint.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### API server
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+From the sibling `fixmate-server` repository:
 
-## Learn More
+```powershell
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Configure `MONGODB_URI`, the same `JWT_SECRET` used by the client, `CLIENT_URL`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`. `npm run seed` inserts sample approved services.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To receive local Stripe events, forward them to the API server:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+stripe listen --forward-to localhost:5000/api/payments/webhook
+```
 
-## Deploy on Vercel
+Use the webhook signing secret printed by Stripe CLI as `STRIPE_WEBHOOK_SECRET`. In Stripe test mode, use card `4242 4242 4242 4242`, any future expiry date, and any CVC.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Initial admin account
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Create a regular account through sign-up, then promote that account directly in the BetterAuth MongoDB `user` collection. For example, in `mongosh`:
+
+```javascript
+db.user.updateOne(
+  { email: "admin@example.com" },
+  { $set: { role: "admin" } }
+)
+```
+
+Admin registration is intentionally unavailable through the public sign-up form. Do not store real passwords or API secrets in this repository.
+
+## Project links and demo access
+
+- Live site: Not deployed yet
+- Client repository: https://github.com/zahidulislam420/fixmate-2-client
+- Server repository: Not published; the server currently has no Git remote configured
+- Admin / technician / customer demo credentials: Not provisioned
+
+## Validation
+
+```powershell
+npm run lint
+npm run build
+```
+
+The API server can be type-checked with `npm run build`.
