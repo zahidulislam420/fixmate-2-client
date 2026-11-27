@@ -16,9 +16,18 @@ type Booking = {
   address: string;
   problemDescription: string;
   status: string;
+  statusHistory?: Array<{ status: string; changedAt: string }>;
   finalAmount: number;
   paymentStatus: string;
 };
+
+const progressSteps = [
+  { status: "requested", label: "Requested" },
+  { status: "accepted", label: "Accepted" },
+  { status: "in-progress", label: "In Progress" },
+  { status: "completed", label: "Completed" },
+  { status: "paid", label: "Paid" },
+];
 
 const statusStyles: Record<string, string> = {
   requested: "bg-amber-50 text-amber-800",
@@ -110,7 +119,21 @@ export default function CustomerBookings() {
         </div>
       ) : (
         <div className="mt-6 space-y-4">
-          {bookings.map((booking) => (
+          {bookings.map((booking) => {
+            const statusHistory = booking.statusHistory ?? [];
+            const recordedIndex = statusHistory.reduce(
+              (highest, event) => Math.max(highest, progressSteps.findIndex((step) => step.status === event.status)),
+              -1,
+            );
+            const statusIndex = progressSteps.findIndex((step) => step.status === booking.status);
+            const fallbackIndex = statusIndex >= 0
+              ? statusIndex
+              : booking.status === "rejected" || booking.status === "cancelled" ? 0 : -1;
+            const currentIndex = booking.paymentStatus === "paid"
+              ? progressSteps.length - 1
+              : Math.max(recordedIndex, fallbackIndex);
+            const terminalStatus = booking.status === "rejected" || booking.status === "cancelled";
+            return (
             <article key={booking._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-col gap-5 p-5 sm:flex-row">
                 <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:w-44">
@@ -129,12 +152,46 @@ export default function CustomerBookings() {
                     <p className="sm:col-span-2"><span className="font-bold text-slate-800">Address:</span> {booking.address}</p>
                   </div>
                   <p className="mt-3 line-clamp-2 text-sm text-slate-500">{booking.problemDescription}</p>
+                  <section aria-label={`Progress for ${booking.serviceTitle}`} className="mt-5 rounded-xl bg-slate-50 p-4">
+                    <h3 className="text-sm font-bold text-slate-800">Repair progress</h3>
+                    <ol className="mt-4 grid gap-3 sm:grid-cols-5">
+                      {progressSteps.map((step, index) => {
+                        const reached = index <= currentIndex;
+                        const event = statusHistory.find((entry) => entry.status === step.status);
+                        const eventDate = event ? new Date(event.changedAt) : null;
+                        return (
+                          <li key={step.status} aria-current={index === currentIndex && !terminalStatus ? "step" : undefined} className="flex items-start gap-3 sm:flex-col sm:items-center sm:text-center">
+                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${reached ? "bg-emerald-600 text-white" : "border border-slate-300 bg-white text-slate-400"}`}>
+                              {reached ? "✓" : index + 1}
+                            </span>
+                            <div>
+                              <p className={`text-xs font-bold ${reached ? "text-slate-800" : "text-slate-400"}`}>{step.label}</p>
+                              {eventDate && Number.isFinite(eventDate.getTime()) && (
+                                <time dateTime={eventDate.toISOString()} className="mt-1 block text-[11px] text-slate-500">
+                                  {eventDate.toLocaleDateString()}
+                                </time>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    {terminalStatus && (
+                      <p className="mt-3 text-xs font-semibold text-slate-600">
+                        {booking.status === "rejected" ? "The technician declined this request." : "This request was cancelled."}
+                      </p>
+                    )}
+                    {statusHistory.length === 0 && (
+                      <p className="mt-3 text-xs text-slate-500">Timeline dates are available for updates recorded from now on.</p>
+                    )}
+                  </section>
                   {booking.status === "requested" && <button type="button" onClick={() => void cancelBooking(booking._id)} className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">Cancel request</button>}
                   {booking.status === "completed" && booking.paymentStatus !== "paid" && <button type="button" disabled={payingId === booking._id} onClick={() => void payForBooking(booking._id)} className="button-primary mt-4 h-10 px-4">{payingId === booking._id ? "Opening secure checkout..." : `Pay $${booking.finalAmount}`}</button>}
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

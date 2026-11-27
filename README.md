@@ -8,6 +8,7 @@ FixMate is an on-demand device and home-appliance repair booking platform. Custo
 - Role-protected customer, technician, and admin dashboards
 - Service discovery with server-side search, filtering, sorting, and pagination
 - Repair requests and an owner-enforced technician job-status pipeline
+- Customer-facing repair timeline from request through completion and payment
 - Technician service management and admin role/service moderation
 - ImgBB-hosted profile and service images
 - Stripe Checkout for completed jobs, verified by signed webhooks and protected session checks
