@@ -31,6 +31,7 @@ const statusStyles: Record<string, string> = {
 export default function CustomerBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   const loadBookings = useCallback(async () => {
     try {
@@ -44,10 +45,28 @@ export default function CustomerBookings() {
 
   useEffect(() => {
     let active = true;
-    authorizedApiFetch("/api/bookings/my")
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get("payment");
+    const sessionId = params.get("session_id");
+    if (payment === "cancelled") {
+      toast.info("Payment was cancelled. You can try again when ready.");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    const confirmedPayment = payment === "success" && sessionId
+      ? authorizedApiFetch(`/api/payments/verify/${encodeURIComponent(sessionId)}`)
+          .then(() => { toast.success("Payment confirmed"); })
+      : Promise.resolve();
+    confirmedPayment
+      .then(() => authorizedApiFetch("/api/bookings/my"))
       .then((result) => { if (active) setBookings(result); })
-      .catch((error: unknown) => { if (active) toast.error(error instanceof Error ? error.message : "Could not load bookings"); })
-      .finally(() => { if (active) setLoading(false); });
+      .catch((error: unknown) => { if (active) toast.error(error instanceof Error ? error.message : payment === "success" ? "Could not verify payment" : "Could not load bookings"); })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+          if (payment === "success") window.history.replaceState({}, "", window.location.pathname);
+        }
+      });
     return () => { active = false; };
   }, []);
 
@@ -58,6 +77,21 @@ export default function CustomerBookings() {
       await loadBookings();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not cancel booking");
+    }
+  }
+
+  async function payForBooking(id: string) {
+    setPayingId(id);
+    try {
+      const result = await authorizedApiFetch("/api/payments/checkout-session", {
+        method: "POST",
+        body: JSON.stringify({ bookingId: id }),
+      }) as { url?: string };
+      if (!result.url) throw new Error("Stripe did not return a Checkout URL");
+      window.location.assign(result.url);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start payment");
+      setPayingId(null);
     }
   }
 
@@ -91,6 +125,7 @@ export default function CustomerBookings() {
                   </div>
                   <p className="mt-3 line-clamp-2 text-sm text-slate-500">{booking.problemDescription}</p>
                   {booking.status === "requested" && <button type="button" onClick={() => void cancelBooking(booking._id)} className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">Cancel request</button>}
+                  {booking.status === "completed" && booking.paymentStatus !== "paid" && <button type="button" disabled={payingId === booking._id} onClick={() => void payForBooking(booking._id)} className="button-primary mt-4 h-10 px-4">{payingId === booking._id ? "Opening secure checkout..." : `Pay $${booking.finalAmount}`}</button>}
                 </div>
               </div>
             </article>
