@@ -1,4 +1,102 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { authorizedApiFetch } from "@/lib/api";
+
+type Booking = {
+  _id: string;
+  serviceTitle: string;
+  serviceImage: string;
+  category: string;
+  technicianName: string;
+  preferredDate: string;
+  address: string;
+  problemDescription: string;
+  status: string;
+  finalAmount: number;
+  paymentStatus: string;
+};
+
+const statusStyles: Record<string, string> = {
+  requested: "bg-amber-50 text-amber-800",
+  accepted: "bg-blue-50 text-blue-800",
+  rejected: "bg-red-50 text-red-800",
+  "in-progress": "bg-indigo-50 text-indigo-800",
+  completed: "bg-emerald-50 text-emerald-800",
+  cancelled: "bg-slate-100 text-slate-600",
+};
+
 export default function CustomerBookings() {
-  return <div><h1 className="text-2xl font-extrabold">My Bookings</h1><Empty label="No repair requests yet" /></div>;
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadBookings = useCallback(async () => {
+    try {
+      setBookings(await authorizedApiFetch("/api/bookings/my"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not load bookings");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    authorizedApiFetch("/api/bookings/my")
+      .then((result) => { if (active) setBookings(result); })
+      .catch((error: unknown) => { if (active) toast.error(error instanceof Error ? error.message : "Could not load bookings"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function cancelBooking(id: string) {
+    try {
+      await authorizedApiFetch(`/api/bookings/${id}/cancel`, { method: "PATCH" });
+      toast.success("Repair request cancelled");
+      await loadBookings();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not cancel booking");
+    }
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-extrabold">My Bookings</h1>
+      <p className="mt-1 text-sm text-slate-500">Track your repair requests and their progress.</p>
+      {loading ? (
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">Loading bookings...</div>
+      ) : bookings.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">No repair requests yet</div>
+      ) : (
+        <div className="mt-6 space-y-4">
+          {bookings.map((booking) => (
+            <article key={booking._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex flex-col gap-5 p-5 sm:flex-row">
+                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:w-44">
+                  <Image src={booking.serviceImage} alt={booking.serviceTitle} fill sizes="176px" className="object-cover" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">{booking.category}</p><h2 className="mt-1 text-lg font-extrabold">{booking.serviceTitle}</h2></div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${statusStyles[booking.status] || "bg-slate-100 text-slate-700"}`}>{booking.status.replace("-", " ")}</span>
+                  </div>
+                  <div className="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+                    <p><span className="font-bold text-slate-800">Technician:</span> {booking.technicianName}</p>
+                    <p><span className="font-bold text-slate-800">Preferred date:</span> {new Date(booking.preferredDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</p>
+                    <p><span className="font-bold text-slate-800">Estimated amount:</span> ${booking.finalAmount}</p>
+                    <p><span className="font-bold text-slate-800">Payment:</span> <span className="capitalize">{booking.paymentStatus}</span></p>
+                    <p className="sm:col-span-2"><span className="font-bold text-slate-800">Address:</span> {booking.address}</p>
+                  </div>
+                  <p className="mt-3 line-clamp-2 text-sm text-slate-500">{booking.problemDescription}</p>
+                  {booking.status === "requested" && <button type="button" onClick={() => void cancelBooking(booking._id)} className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">Cancel request</button>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
-function Empty({ label }: { label: string }) { return <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">{label}</div>; }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Clock3, MapPin, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
+import { RequestRepair } from "@/components/request-repair";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -38,7 +39,7 @@ export default async function ServiceDetailsPage({ params }: Props) {
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Technician</p>
             <p className="mt-1 font-extrabold text-slate-900">{service.technicianName}</p>
           </div>
-          <button type="button" className="button-primary mt-5 h-12 w-full">Request a repair</button>
+          <RequestRepair serviceId={id} />
         </aside>
       </div>
     </div>
