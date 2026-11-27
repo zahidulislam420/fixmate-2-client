@@ -85,7 +85,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link href="/" className="button-secondary hidden sm:inline-flex"><ArrowLeft size={16} /> Back to Home</Link>
           <div className="ml-auto flex items-center gap-3">
             <div className="text-right"><p className="text-sm font-extrabold text-slate-900">{session.user.name}</p><p className="text-xs capitalize text-slate-500">{role}</p></div>
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-100 text-sm font-extrabold text-emerald-800">{session.user.name?.charAt(0).toUpperCase()}</div>
+            <div
+              aria-label={session.user.image ? `${session.user.name}'s profile photo` : undefined}
+              className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-emerald-100 bg-cover bg-center text-sm font-extrabold text-emerald-800"
+              style={session.user.image ? { backgroundImage: `url("${session.user.image}")` } : undefined}
+            >
+              {!session.user.image && session.user.name?.charAt(0).toUpperCase()}
+            </div>
           </div>
         </header>
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
